@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blake's digital space</title>
+    
+    <!-- Embed Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Pixel:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Geist+Pixel', sans-serif;
+            font-size: 24px;
+            background-color: #111;
+            color: #fff;
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-family: 'Geist+Pixel', sans-serif;
+        }
+
+        .macintosh-stage {
+            position: relative;
+            background: #fffdd0;
+            width: min(760px, 92vw);
+            width: max(100px, min(760px, 92vw));
+            height: max(100px, min(650px, 80vh));
+            aspect-ratio: 1920 / 1635;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .macintosh-art {
+            position: absolute;
+            inset: 0;
+            transform-origin: 50% 35%;
+            transition: transform 1000ms cubic-bezier(.45,0,.55,1);
+        }
+
+        .macintosh-stage:hover .macintosh-art,
+        .macintosh-stage:focus-within .macintosh-art {
+            transform: scale(1.025);
+        }
+
+        .macintosh-stage.exploded .macintosh-art {
+            transform: scale(3.25);
+        }
+
+        .macintosh-shell{
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            filter: drop-shadow(20px 40px 18px rgba(0,0,0,.6));
+        }
+        .macintosh-screen {
+            position: absolute;
+            display: block;
+            width: 100%;
+            height: 100%;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .macintosh-shell {
+            inset: 0;
+        }
+
+        .macintosh-screen {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: auto;
+            object-fit: fill;
+            clip-path: polygon(35% 26%, 65% 26%, 65% 53%, 35% 53%);
+
+
+        }
+
+        .macintosh-stage:hover:not(.terminal-open) .macintosh-screen {
+            animation: screen-flicker 1.5s steps(1, end) infinite;
+        }
+
+        .macintosh-stage.terminal-open .macintosh-screen {
+            animation: none;
+        }
+
+        .macintosh-scanlines {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            object-fit: fill;
+            -webkit-mask: url("screen only mac.png") center / 100% 100% no-repeat;
+            mask: url("screen only mac.png") center / 100% 100% no-repeat;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .macintosh-stage:hover:not(.terminal-open) .macintosh-scanlines {
+            animation: scanline-glitch 1.5s steps(1, end) infinite;
+        }
+
+        .terminal-view {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: grid;
+            place-items: center;
+            background: #111;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(.97);
+            transition: opacity 550ms ease, transform 1000ms cubic-bezier(.45,0,.55,1), visibility 550ms;
+        }
+
+        .terminal-view.open {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        .terminal-close {
+            position: absolute;
+            right: 24px;
+            top: 20px;
+            z-index: 3;
+            border: 1px solid #7ba56f;
+            background: #111;
+            color: #dcebd8;
+            padding: 8px 12px;
+            font: 16px 'Geist Pixel', sans-serif;
+            cursor: pointer;
+        }
+
+        #screen {
+            position: relative;
+                width: min(800px, calc(100vw - 40px));
+                height: min(500px, calc(100vh - 80px));
+            background-color: #5fa052;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+        #scanlines  {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allow clicks to pass through */
+            top: 0;
+            left: 0;
+        }
+        #bezel {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allow clicks to pass through */
+            top: 0;
+            left: 0;
+        }
+        #content{
+            width: calc(100% - 100px);
+            height: calc(100% - 100px);
+            padding: 50px;
+            font-family: 'Geist Pixel', sans-serif;
+            color: black;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+        }
+
+        #content::-webkit-scrollbar {
+            display: none;
+        }
+
+        #terminal-input {
+            width: 1px;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: black;
+            font: inherit;
+            font-family: 'Geist Pixel', sans-serif;
+            caret-color: transparent;
+            vertical-align: baseline;
+        }
+
+        #terminal-input-measure {
+            position: absolute;
+            visibility: hidden;
+            white-space: pre;
+            font: inherit;
+        }
+
+        #terminal-output div {
+            white-space: pre-wrap;
+            font-family: 'Geist Pixel', sans-serif;
+            overflow-wrap: anywhere;
+        }
+
+        #terminal-output .ascii-art {
+            max-width: 100%;
+            margin: 0;
+            overflow: hidden;
+            white-space: pre;
+            font-family: monospace;
+            line-height: 1;
+        }
+
+        #cursor {
+            display: inline-block;
+            animation: blink 1s step-end infinite;
+        }
+
+        #terminal-output div:last-child {
+            margin-bottom: 1em;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        @keyframes screen-flicker {
+            0%, 4%, 30%, 60%, 82%, 100% { filter: brightness(1); }
+            5%, 14%, 23%, 26%, 64%, 68%, 76%, 80% { filter: brightness(0); }
+            16%, 70% { filter: brightness(0) invert(1); }
+        }
+
+        @keyframes scanline-glitch {
+            0%, 4%, 24%, 30%, 60%, 82%, 100% { opacity: 0; }
+            5%, 14%, 64%, 68% { opacity: .6; }
+            16%, 23%, 70%, 76% { opacity: .95; }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            #screen {
+                width: calc(100vw - 24px);
+                height: min(500px, calc(100vh - 24px));
+            }
+
+            #content {
+                width: calc(100% - 40px);
+                height: calc(100% - 40px);
+                padding: 20px;
+                font-size: 16px;
+            }
+
+            .terminal-close {
+                right: 12px;
+                top: 12px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .terminal-view,
+            .macintosh-art {
+                transition-duration: 400ms !important;
+            }
+
+            .macintosh-stage:hover .macintosh-screen {
+                animation: none;
+            }
+
+            .macintosh-stage:hover .macintosh-scanlines {
+                animation: none;
+            }
+        }
+    
+    </style>
+</head>
+<body>
+
+    <main class="macintosh-stage" id="macintosh-stage" role="button" tabindex="0" aria-pressed="false" aria-label="Explode Macintosh">
+        <div class="macintosh-art">
+            <img class="macintosh-shell" src="OG mac.png" alt="Vintage Macintosh computer">
+            <img class="macintosh-screen" id="macintosh-screen" src="screen only mac.png" alt="Open Macintosh terminal">
+            <img class="macintosh-scanlines" src="scanlines.png" alt="" aria-hidden="true">
+        </div>
+    </main>
+
+    <section class="terminal-view" id="terminal-view" aria-label="Terminal page" aria-hidden="true">
+        <button class="terminal-close" id="terminal-close" type="button">Return to Macintosh</button>
+        <div id="screen">
+            <img id="scanlines" src="scanlines.png" alt="" aria-hidden="true">
+            <img id="bezel" src="bezel.png" alt="" aria-hidden="true">
+            <div id="content">
+                <div id="terminal-output"></div>
+                <span>&gt; </span><input id="terminal-input" type="text" aria-label="Terminal command"><span id="terminal-input-measure" aria-hidden="true"></span><span id="cursor">_</span>
+            </div>
+        </div>
+    </section>
+
+    <script src="Portfollio.js"></script>
+</body>
+</html>
